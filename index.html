@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💌 今天过得怎样？</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;600;700;800&display=swap');
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family:'Nunito','PingFang SC','Microsoft YaHei',sans-serif;
+  min-height:100vh; overflow:hidden;
+  background: linear-gradient(135deg,#0a0020,#1a0040,#2d0060);
+  display:flex; align-items:center; justify-content:center;
+}
+
+/* ── 粒子 ── */
+#particles { position:fixed; inset:0; pointer-events:none; z-index:0; }
+.particle  { position:absolute; animation:floatUp linear infinite; opacity:0; pointer-events:none; }
+@keyframes floatUp {
+  0%  {transform:translateY(110vh) scale(0.4);opacity:0;}
+  10% {opacity:0.6;}
+  90% {opacity:0.3;}
+  100%{transform:translateY(-10vh) scale(1.2);opacity:0;}
+}
+
+/* ── 卡片 ── */
+#card {
+  position:relative; z-index:10;
+  background:rgba(255,255,255,0.07);
+  backdrop-filter:blur(20px);
+  border:1.5px solid rgba(255,255,255,0.15);
+  border-radius:2.5rem;
+  padding:2.5rem 2rem 2rem;
+  width:92%; max-width:380px;
+  text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,0.4);
+  transition:opacity 0.4s ease, transform 0.4s ease;
+}
+#card.fade-out { opacity:0; transform:scale(0.92) translateY(10px); }
+#card.fade-in  { animation:fadeIn 0.5s cubic-bezier(0.34,1.2,0.64,1) both; }
+@keyframes fadeIn {
+  from{opacity:0;transform:scale(0.88) translateY(20px);}
+  to  {opacity:1;transform:scale(1) translateY(0);}
+}
+
+/* ── 表情 ── */
+.card-emoji {
+  font-size:4rem; display:block; margin-bottom:0.8rem;
+  animation:emojiFloat 3s ease-in-out infinite alternate;
+}
+@keyframes emojiFloat {
+  from{transform:translateY(0) rotate(-4deg);}
+  to  {transform:translateY(-10px) rotate(4deg);}
+}
+
+/* ── 标题 ── */
+.card-title {
+  font-family:'Pacifico',cursive;
+  font-size:1.5rem; margin-bottom:0.5rem;
+  color:#fff; line-height:1.4;
+}
+.card-sub {
+  color:rgba(255,255,255,0.65);
+  font-size:0.9rem; font-weight:600;
+  margin-bottom:1.8rem; line-height:1.6;
+}
+
+/* ── 选项按钮 ── */
+.choices { display:flex; flex-direction:column; gap:0.75rem; }
+.choice-btn {
+  background:rgba(255,255,255,0.1);
+  border:1.5px solid rgba(255,255,255,0.25);
+  color:#fff; font-size:0.95rem; font-weight:700;
+  padding:0.85rem 1.5rem; border-radius:50px;
+  cursor:pointer; font-family:'Nunito',sans-serif;
+  transition:background 0.2s, transform 0.2s, box-shadow 0.2s;
+  backdrop-filter:blur(6px);
+}
+.choice-btn:hover {
+  background:rgba(255,255,255,0.22);
+  transform:translateY(-2px) scale(1.02);
+  box-shadow:0 6px 20px rgba(255,107,157,0.35);
+}
+.choice-btn.pink  { background:linear-gradient(135deg,rgba(255,107,157,0.5),rgba(224,67,106,0.5)); border-color:#ff6b9d; }
+.choice-btn.soft  { background:rgba(255,200,220,0.15); border-color:rgba(255,200,220,0.4); }
+
+/* ── 进度 ── */
+#progress {
+  position:fixed; top:1.5rem; left:50%; transform:translateX(-50%);
+  display:flex; gap:0.4rem; z-index:20;
+}
+.prog-dot {
+  width:7px; height:7px; border-radius:50%;
+  background:rgba(255,255,255,0.2);
+  transition:background 0.3s, transform 0.3s;
+}
+.prog-dot.done  { background:rgba(255,107,157,0.6); }
+.prog-dot.active{ background:#ff6b9d; transform:scale(1.5); }
+
+/* ── 输入框（强制写"是"） ── */
+.love-input-wrap { display:flex; flex-direction:column; gap:0.75rem; margin-top:0.5rem; }
+.love-input {
+  background:rgba(255,255,255,0.1);
+  border:1.5px solid rgba(255,255,255,0.3);
+  border-radius:1rem; padding:0.75rem 1rem;
+  color:#fff; font-size:1rem; font-weight:700;
+  font-family:'Nunito',sans-serif; text-align:center;
+  outline:none; width:100%;
+  transition:border-color 0.2s;
+}
+.love-input::placeholder { color:rgba(255,255,255,0.35); }
+.love-input:focus { border-color:#ff6b9d; }
+.love-input.shake { animation:inputShake 0.4s ease; }
+@keyframes inputShake {
+  0%,100%{transform:translateX(0);}
+  25%    {transform:translateX(-8px);}
+  75%    {transform:translateX(8px);}
+}
+.input-hint { color:rgba(255,200,220,0.7); font-size:0.8rem; }
+
+/* ── 结局大卡片 ── */
+#ending {
+  display:none; position:fixed; inset:0; z-index:100;
+  align-items:center; justify-content:center;
+  flex-direction:column; padding:1.5rem; gap:0.85rem;
+}
+#ending.show { display:flex; }
+
+.end-card {
+  width:92%; max-width:340px;
+  border-radius:1.8rem; padding:1.3rem 1.8rem;
+  text-align:center;
+  opacity:0; transform:translateX(120px) rotate(3deg);
+  transition: transform 0.65s cubic-bezier(0.22,1.4,0.36,1),
+              opacity 0.55s ease;
+  box-shadow:0 8px 40px rgba(0,0,0,0.3);
+}
+.end-card.slide-in { opacity:1 !important; transform:translateX(0) rotate(0deg) !important; }
+
+.end-card-1 { background:linear-gradient(135deg,rgba(255,255,255,0.95),#fff0f7); }
+.end-card-1 .big { font-size:3.5rem; display:block; animation:heartbeat 0.9s ease infinite alternate; }
+@keyframes heartbeat{from{transform:scale(1);}to{transform:scale(1.2) rotate(6deg);}}
+.end-card-1 h1 { font-family:'Pacifico',cursive; color:#e0436a; font-size:1.7rem; margin-top:0.4rem; }
+
+.end-card-2 { background:linear-gradient(135deg,#ffd6e8,#ffbbd4); border:2px solid #ff6b9d88; }
+.end-card-2 p { color:#c0004a; font-size:1rem; font-weight:700; line-height:1.7; }
+.end-card-2 .icon { font-size:1.6rem; display:block; margin-bottom:0.3rem; }
+
+.end-card-3 { background:linear-gradient(135deg,#2d0015,#800030); border:2px solid #ff6b9d; }
+.end-card-3 .love-text { color:#fff; font-size:2rem; font-weight:800; letter-spacing:0.1em; display:block; text-shadow:0 0 20px #ff6b9daa; }
+
+.end-card-4 { background:linear-gradient(135deg,#1a0000,#5c0010,#cc0030); border:2px solid #ff3c6e; }
+.end-card-4.slide-in { animation:kissGlow 1.6s ease-in-out 0.5s infinite alternate; }
+.end-card-4 .kiss-text { color:#fff; font-size:1.6rem; font-weight:800; display:block; line-height:1.6; text-shadow:0 0 15px #ff3c6e; }
+@keyframes kissGlow {
+  from{box-shadow:0 0 0 rgba(255,60,110,0);}
+  to  {box-shadow:0 0 25px rgba(255,60,110,0.6); transform:scale(1.03);}
+}
+
+/* ── 结局夜空 ── */
+#ending {
+  background: radial-gradient(ellipse at center, #0d0030 0%, #000010 60%, #000005 100%);
+}
+#starCanvas {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 1;
+}
+#endingLines {
+  position: relative; z-index: 10;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 0; width: 100%; height: 100vh;
+  padding: 2rem;
+}
+.end-line {
+  opacity: 0;
+  color: #fff;
+  text-align: center;
+  line-height: 1.5;
+  animation: starGlow 0.8s ease forwards;
+  margin: 0.3rem 0;
+}
+@keyframes starGlow {
+  0%   { opacity: 0; transform: scale(0.5); filter: blur(8px); }
+  60%  { opacity: 1; transform: scale(1.08); filter: blur(0); }
+  100% { opacity: 1; transform: scale(1);   filter: blur(0); }
+}
+.end-line.big-emoji-line { font-size: 4rem; margin-bottom: 0.5rem; }
+.end-line.title-line {
+  font-family: 'Pacifico', cursive;
+  font-size: 2.2rem;
+  background: linear-gradient(90deg, #ff6b9d, #ffb3d1, #ff6b9d);
+  background-size: 200%;
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  animation: starGlow 0.8s ease forwards, shimmer 3s linear infinite;
+  margin-bottom: 0.6rem;
+}
+@keyframes shimmer { 0%{background-position:0%} 100%{background-position:200%} }
+.end-line.msg-line {
+  font-size: 1.05rem; font-weight: 700;
+  color: rgba(255, 210, 230, 0.9);
+  text-shadow: 0 0 12px rgba(255,107,157,0.5);
+}
+.end-line.love-line {
+  font-size: 1.4rem; font-weight: 800;
+  color: #ff6b9d;
+  text-shadow: 0 0 20px #ff6b9daa, 0 0 40px #ff6b9d55;
+}
+.end-line.kiss-line {
+  font-size: 1.2rem; font-weight: 800;
+  color: #ffb3d1;
+  text-shadow: 0 0 15px rgba(255,107,157,0.7);
+}
+.end-line.spacer { height: 0.8rem; }
+
+/* 爱你爱你文字爆炸 */
+.love-word {
+  position:fixed; pointer-events:none; z-index:500;
+  font-size:1.8rem; font-weight:800; color:#ff6b9d;
+  text-shadow:0 0 10px #ff6b9d88;
+  animation:wordFly 1.2s ease forwards;
+}
+@keyframes wordFly {
+  0%  {opacity:1;transform:translate(-50%,-50%) scale(0.3);}
+  40% {opacity:1;transform:translate(-50%,-50%) scale(1.2);}
+  100%{opacity:0;transform:translate(-50%,calc(-50% - 130px)) scale(0.8);}
+}
+
+/* 通用特效 */
+.pop-emoji { position:fixed; pointer-events:none; z-index:500; animation:popFly 1s cubic-bezier(0.25,0.46,0.45,0.94) forwards; }
+@keyframes popFly {
+  0%  {opacity:1;transform:translate(-50%,-50%) scale(0.2);}
+  40% {opacity:1;transform:translate(-50%,-50%) scale(1.4);}
+  100%{opacity:0;transform:translate(-50%,calc(-50% - 120px)) scale(0.8);}
+}
+.confetti { position:fixed; pointer-events:none; z-index:300; animation:confettiFall linear forwards; }
+@keyframes confettiFall { 0%{opacity:1;transform:translateY(0) rotate(0);}100%{opacity:0;transform:translateY(100vh) rotate(720deg);} }
+.ripple-fx { position:fixed; border-radius:50%; pointer-events:none; z-index:400; transform:translate(-50%,-50%) scale(0); animation:rippleOut 0.8s ease-out forwards; }
+@keyframes rippleOut { to{transform:translate(-50%,-50%) scale(5);opacity:0;} }
+
+/* 背景渐变过渡 */
+body { transition:background 1s ease; }
+</style>
+</head>
+<body>
+
+<div id="particles"></div>
+<div id="progress"></div>
+
+<!-- 主卡片 -->
+<div id="card" class="fade-in">
+  <span class="card-emoji" id="cEmoji">🌙</span>
+  <div class="card-title" id="cTitle">今天星期，过得怎样？</div>
+  <div class="card-sub" id="cSub">告诉我你今天的心情 💬</div>
+  <div class="choices" id="cChoices"></div>
+  <div class="love-input-wrap" id="cInputWrap" style="display:none"></div>
+</div>
+
+<!-- 结局 -->
+<div id="ending">
+  <canvas id="starCanvas"></canvas>
+  <div id="endingLines"></div>
+</div>
+
+<script>
+// ── 粒子背景 ──────────────────────────────────────────────
+const PTCL = ['💕','💗','💓','🌸','✨','💜','⭐','🌟','💫'];
+const pCon = document.getElementById('particles');
+for (let i=0;i<22;i++) spawnBgParticle();
+function spawnBgParticle(){
+  const el=document.createElement('div');
+  el.className='particle';
+  el.textContent=PTCL[Math.floor(Math.random()*PTCL.length)];
+  el.style.left=Math.random()*100+'vw';
+  el.style.animationDelay=(Math.random()*8)+'s';
+  el.style.animationDuration=(5+Math.random()*6)+'s';
+  el.style.fontSize=(0.7+Math.random()*1.2)+'rem';
+  pCon.appendChild(el);
+}
+
+// ── 故事流程树 ──────────────────────────────────────────
+// 每个节点: { bg, emoji, title, sub, choices:[{text,next,style}], input?:true, inputHint?, inputNext? }
+const STORY = {
+
+  // Q1 今天过得怎样
+  q1: {
+    bg:'linear-gradient(135deg,#0a0020,#1a0040,#2d0060)',
+    emoji:'🌙', title:'今天过得怎样？', sub:'告诉我你今天的心情 ✨',
+    choices:[
+      {text:'😊 还不错！', next:'q2_good', style:'pink'},
+      {text:'😐 一般般…', next:'q2_ok',   style:'soft'},
+      {text:'😔 不太好',   next:'q2_bad',  style:'soft'},
+    ]
+  },
+
+  // 路线 A — 还不错
+  q2_good: {
+    bg:'linear-gradient(135deg,#001a3d,#003d7a,#0066cc)',
+    emoji:'😊', title:'开心就好！', sub:'那你觉得，是什么让你今天这么开心？',
+    choices:[
+      {text:'💖 好像有人让我开心', next:'q3_hint', style:'pink'},
+      {text:'✨ 就是心情好',       next:'q3_mood', style:'soft'},
+      {text:'🥱 不知道，就是开心', next:'q3_mood', style:'soft'},
+    ]
+  },
+  q3_hint: {
+    bg:'linear-gradient(135deg,#1a0030,#3d006b,#7700cc)',
+    emoji:'💜', title:'是不是…有我的爱？', sub:'你心里是不是感受到了什么？',
+    choices:[
+      {text:'💕 是！是你的爱！',   next:'q4_yes_love', style:'pink'},
+      {text:'🤔 嗯…也许吧',       next:'q4_maybe',    style:'soft'},
+      {text:'😏 你也太自信了吧',   next:'q4_tease',    style:'soft'},
+    ]
+  },
+  q3_mood: {
+    bg:'linear-gradient(135deg,#0a2000,#1a4d00,#2d8000)',
+    emoji:'🌤️', title:'心情好就够了！', sub:'但我想问你…今天有没有想到我？',
+    choices:[
+      {text:'😳 有…一点点',   next:'q4_yes_love', style:'pink'},
+      {text:'😄 哈哈也许有',  next:'q4_maybe',    style:'soft'},
+      {text:'🙈 不告诉你',    next:'q4_tease',    style:'soft'},
+    ]
+  },
+
+  // 路线 B — 一般般
+  q2_ok: {
+    bg:'linear-gradient(135deg,#1a1a00,#3d3d00,#666600)',
+    emoji:'😐', title:'一般般是怎样的？', sub:'发生什么了？还是就那样？',
+    choices:[
+      {text:'😮‍💨 就是平淡无聊', next:'q3_boring', style:'soft'},
+      {text:'🥺 有点累了',     next:'q3_tired',  style:'soft'},
+      {text:'🤷 说不清楚',     next:'q3_boring', style:'soft'},
+    ]
+  },
+  q3_boring: {
+    bg:'linear-gradient(135deg,#1a0030,#3d006b,#7700cc)',
+    emoji:'🌈', title:'要不要我陪你？', sub:'有我在，无聊的日子也会变成彩色的 💜',
+    choices:[
+      {text:'💗 有你陪真的不一样', next:'q4_yes_love', style:'pink'},
+      {text:'😊 还好啦',           next:'q4_maybe',    style:'soft'},
+      {text:'😒 说说看',           next:'q4_tease',    style:'soft'},
+    ]
+  },
+  q3_tired: {
+    bg:'linear-gradient(135deg,#001a2d,#00334d,#005580)',
+    emoji:'🤗', title:'累了就让我抱你', sub:'什么都不用说，我在这里 💙',
+    choices:[
+      {text:'💕 感觉好多了',   next:'q4_yes_love', style:'pink'},
+      {text:'😌 谢谢你',       next:'q4_maybe',    style:'soft'},
+      {text:'🙈 不要不要',     next:'q4_tease',    style:'soft'},
+    ]
+  },
+
+  // 路线 C — 不太好
+  q2_bad: {
+    bg:'linear-gradient(135deg,#200010,#4d0020,#800033)',
+    emoji:'🥺', title:'怎么了？', sub:'告诉我，我想听 💗',
+    choices:[
+      {text:'😤 今天好烦',   next:'q3_upset',  style:'soft'},
+      {text:'😞 有点伤心',  next:'q3_sad',    style:'soft'},
+      {text:'🙅 不想说',    next:'q3_silent', style:'soft'},
+    ]
+  },
+  q3_upset: {
+    bg:'linear-gradient(135deg,#1a0030,#3d006b,#7700cc)',
+    emoji:'🫂', title:'烦的时候找我', sub:'我帮你骂回去！还是…让我哄你开心？',
+    choices:[
+      {text:'😄 哄我开心！',   next:'q4_yes_love', style:'pink'},
+      {text:'🤣 哈哈好吧',     next:'q4_maybe',    style:'soft'},
+      {text:'😤 算了不理你',   next:'q4_tease',    style:'soft'},
+    ]
+  },
+  q3_sad: {
+    bg:'linear-gradient(135deg,#001030,#002060,#003399)',
+    emoji:'🌙', title:'难过的时候…', sub:'你知道我会一直在你身边吗？ 💙',
+    choices:[
+      {text:'💖 知道，谢谢你', next:'q4_yes_love', style:'pink'},
+      {text:'😢 真的吗',       next:'q4_maybe',    style:'soft'},
+      {text:'🫣 有点感动',     next:'q4_yes_love', style:'pink'},
+    ]
+  },
+  q3_silent: {
+    bg:'linear-gradient(135deg,#1a0030,#3d006b,#7700cc)',
+    emoji:'🤫', title:'不想说没关系', sub:'但是…你知道我在想你吗？',
+    choices:[
+      {text:'😳 知道',     next:'q4_yes_love', style:'pink'},
+      {text:'🤔 真的吗',   next:'q4_maybe',    style:'soft'},
+      {text:'😏 才不信',   next:'q4_tease',    style:'soft'},
+    ]
+  },
+
+  // 汇合 — 肯定路线
+  q4_yes_love: {
+    bg:'linear-gradient(135deg,#2d0015,#6b0030,#c00050)',
+    emoji:'❤️‍🔥', title:'对！就是有我的爱！', sub:'所以告诉我…你爱不爱我？',
+    choices:[
+      {text:'💖 爱你！',     next:'ENDING', style:'pink'},
+      {text:'😘 当然爱！',  next:'ENDING', style:'pink'},
+      {text:'🥺 嗯…爱',    next:'ENDING', style:'pink'},
+    ]
+  },
+
+  // 汇合 — 模糊路线
+  q4_maybe: {
+    bg:'linear-gradient(135deg,#1a0040,#3d0090,#7700cc)',
+    emoji:'💫', title:'你感受到了吗？', sub:'我的爱，一直都在 🌸',
+    choices:[
+      {text:'💕 感受到了',   next:'q5_confirm', style:'pink'},
+      {text:'😊 好像有感受', next:'q5_confirm', style:'soft'},
+      {text:'🙈 不确定',     next:'q5_deny',    style:'soft'},
+    ]
+  },
+
+  // 汇合 — 调皮路线
+  q4_tease: {
+    bg:'linear-gradient(135deg,#003320,#006640,#00994d)',
+    emoji:'😏', title:'哎哟，还嘴硬？', sub:'那你现在是什么感觉？',
+    choices:[
+      {text:'😂 好啦好啦你赢了', next:'q5_confirm', style:'pink'},
+      {text:'🤣 有点喜欢你啦',   next:'q5_confirm', style:'pink'},
+      {text:'😒 还是不承认',     next:'q5_deny',    style:'soft'},
+    ]
+  },
+
+  // 快到终点
+  q5_confirm: {
+    bg:'linear-gradient(135deg,#2d0015,#6b0030,#c00050)',
+    emoji:'🌹', title:'我就知道！', sub:'那就承认吧…你是爱我的对不对？',
+    choices:[
+      {text:'💗 对！我爱你！',   next:'ENDING', style:'pink'},
+      {text:'🥰 嗯嗯，爱你',    next:'ENDING', style:'pink'},
+      {text:'😘 当然啦',        next:'ENDING', style:'pink'},
+    ]
+  },
+
+  // 不承认 → 强制写"是"
+  q5_deny: {
+    bg:'linear-gradient(135deg,#1a0010,#3d0020,#660033)',
+    emoji:'🥺', title:'真的吗…', sub:'那你试试写下"是"，看看你的心怎么说',
+    input:true,
+    inputHint:'请写"是" 👇',
+    inputNext:'q6_infected',
+  },
+  q6_infected: {
+    bg:'linear-gradient(135deg,#2d0015,#6b0030,#c00050)',
+    emoji:'😍', title:'是不是我的爱感染你了？', sub:'你的心已经告诉你答案了 💗',
+    choices:[
+      {text:'💕 好吧…是的',     next:'ENDING', style:'pink'},
+      {text:'😳 也许是吧',      next:'ENDING', style:'pink'},
+      {text:'🫣 不承认但心跳加速', next:'ENDING', style:'pink'},
+    ]
+  },
+};
+
+// ── 状态 ──────────────────────────────────────────────────
+let history = [];
+const TOTAL_STEPS = 4;
+const progEl = document.getElementById('progress');
+for(let i=0;i<TOTAL_STEPS;i++){
+  const d=document.createElement('div'); d.className='prog-dot'; d.id='pd'+i;
+  progEl.appendChild(d);
+}
+
+function updateProgress(){
+  const step=Math.min(history.length, TOTAL_STEPS);
+  for(let i=0;i<TOTAL_STEPS;i++){
+    const d=document.getElementById('pd'+i);
+    d.className='prog-dot'+(i<step-1?' done':i===step-1?' active':'');
+  }
+}
+
+// ── 渲染节点 ─────────────────────────────────────────────
+function goTo(nodeId){
+  if(nodeId==='ENDING'){ showEnding(); return; }
+  history.push(nodeId);
+  updateProgress();
+  const node=STORY[nodeId];
+  const card=document.getElementById('card');
+  card.classList.add('fade-out');
+  setTimeout(()=>{
+    // 背景
+    document.body.style.background=node.bg;
+    // 粒子颜色随页面变化
+    pCon.innerHTML='';
+    for(let i=0;i<22;i++) spawnBgParticle();
+
+    document.getElementById('cEmoji').textContent=node.emoji;
+    document.getElementById('cTitle').textContent=node.title;
+    document.getElementById('cSub').textContent=node.sub;
+
+    const choicesEl=document.getElementById('cChoices');
+    const inputWrap=document.getElementById('cInputWrap');
+    choicesEl.innerHTML=''; inputWrap.innerHTML=''; inputWrap.style.display='none';
+
+    if(node.input){
+      // 强制输入框
+      inputWrap.style.display='flex';
+      const hint=document.createElement('div');
+      hint.className='input-hint'; hint.textContent=node.inputHint||'请输入 👇';
+      const inp=document.createElement('input');
+      inp.className='love-input'; inp.placeholder='写下你的答案…'; inp.maxLength=10;
+      inp.addEventListener('input',()=>{
+        if(inp.value.trim()==='是'||inp.value.trim()==='YES'||inp.value.trim()==='yes'){
+          spawnRipple(window.innerWidth/2,window.innerHeight/2,'rgba(255,107,157,0.4)');
+          loveWordBurst();
+          setTimeout(()=>goTo(node.inputNext),600);
+        }
+      });
+      inp.addEventListener('blur',()=>{
+        if(inp.value.trim()!=='是'&&inp.value.trim()!==''){
+          inp.classList.add('shake');
+          setTimeout(()=>inp.classList.remove('shake'),500);
+          inp.value='';
+          inp.placeholder='再想想…写"是" 🥺';
+        }
+      });
+      inputWrap.appendChild(hint);
+      inputWrap.appendChild(inp);
+    } else {
+      node.choices.forEach(c=>{
+        const btn=document.createElement('button');
+        btn.className='choice-btn '+(c.style||'');
+        btn.textContent=c.text;
+        btn.onclick=()=>{
+          spawnRipple(window.innerWidth/2,window.innerHeight/2,'rgba(255,107,157,0.3)');
+          // 小粒子爆炸
+          const rect=btn.getBoundingClientRect();
+          const cx=rect.left+rect.width/2, cy=rect.top+rect.height/2;
+          for(let i=0;i<8;i++) setTimeout(()=>spawnPopE(cx+(Math.random()-.5)*120,cy+(Math.random()-.5)*60,'✨',0.8+Math.random()),i*40);
+          goTo(c.next);
+        };
+        choicesEl.appendChild(btn);
+      });
+    }
+
+    card.classList.remove('fade-out'); card.classList.remove('fade-in');
+    void card.offsetWidth;
+    card.classList.add('fade-in');
+  },380);
+}
+
+// ── 结局 ────────────────────────────────────────────────
+const END_LINES = [
+  { text: '🥰',               cls: 'big-emoji-line',  delay: 300  },
+  { text: '你是爱我的',        cls: 'title-line',      delay: 1000 },
+  { text: '',                  cls: 'spacer',          delay: 1600 },
+  { text: '无论走哪条路',      cls: 'msg-line',        delay: 1700 },
+  { text: '我们的心都在一起 🌸', cls: 'msg-line',      delay: 2400 },
+  { text: '',                  cls: 'spacer',          delay: 3000 },
+  { text: '我会一直背着你 💕', cls: 'love-line',       delay: 3100 },
+  { text: '',                  cls: 'spacer',          delay: 3700 },
+  { text: '你的嘴巴',          cls: 'kiss-line',       delay: 3800 },
+  { text: '是我可以亲的 💋',   cls: 'kiss-line',       delay: 4500 },
+];
+
+function showEnding(){
+  document.getElementById('card').style.display='none';
+  progEl.style.display='none';
+
+  burstHearts(window.innerWidth/2, window.innerHeight/2, 30);
+  loveWordBurst();
+
+  const endDiv = document.getElementById('ending');
+  endDiv.classList.add('show');
+
+  // 星空 canvas
+  initStarCanvas();
+
+  // 文字一颗一颗亮起来
+  const container = document.getElementById('endingLines');
+  container.innerHTML = '';
+  END_LINES.forEach(line => {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'end-line ' + line.cls;
+      el.textContent = line.text;
+      container.appendChild(el);
+      // 亮起时爆一点粒子
+      if (line.text && line.cls !== 'spacer') {
+        const cx = window.innerWidth / 2;
+        const cy = window.innerHeight / 2;
+        for (let i=0;i<4;i++) setTimeout(()=>spawnPopE(
+          cx+(Math.random()-.5)*300, cy+(Math.random()-.5)*200,
+          ['✨','💕','🌟','💫'][Math.floor(Math.random()*4)], 0.8+Math.random()
+        ), i*80);
+      }
+    }, line.delay);
+  });
+}
+
+function initStarCanvas(){
+  const canvas = document.getElementById('starCanvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const stars = [];
+  for (let i=0;i<200;i++){
+    stars.push({
+      x: Math.random()*canvas.width,
+      y: Math.random()*canvas.height,
+      r: Math.random()*1.5+0.3,
+      alpha: Math.random(),
+      speed: 0.005+Math.random()*0.015,
+      phase: Math.random()*Math.PI*2,
+    });
+  }
+  // 流星
+  const meteors = [];
+  function addMeteor(){
+    meteors.push({
+      x: Math.random()*canvas.width, y: 0,
+      len: 80+Math.random()*120,
+      speed: 4+Math.random()*4,
+      alpha: 1,
+      angle: Math.PI/4 + (Math.random()-.5)*0.3,
+    });
+  }
+  setInterval(addMeteor, 2200);
+
+  let frame = 0;
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    frame++;
+    // 星星
+    stars.forEach(s=>{
+      s.alpha = 0.3 + 0.7*Math.abs(Math.sin(s.phase + frame*s.speed));
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(255,230,255,${s.alpha})`;
+      ctx.fill();
+    });
+    // 流星
+    for(let i=meteors.length-1;i>=0;i--){
+      const m=meteors[i];
+      const grd = ctx.createLinearGradient(m.x,m.y,
+        m.x-Math.cos(m.angle)*m.len, m.y-Math.sin(m.angle)*m.len);
+      grd.addColorStop(0,`rgba(255,180,220,${m.alpha})`);
+      grd.addColorStop(1,'rgba(255,180,220,0)');
+      ctx.beginPath();
+      ctx.moveTo(m.x,m.y);
+      ctx.lineTo(m.x-Math.cos(m.angle)*m.len, m.y-Math.sin(m.angle)*m.len);
+      ctx.strokeStyle=grd; ctx.lineWidth=2; ctx.stroke();
+      m.x+=Math.cos(m.angle)*m.speed;
+      m.y+=Math.sin(m.angle)*m.speed;
+      m.alpha-=0.012;
+      if(m.alpha<=0||m.x>canvas.width||m.y>canvas.height) meteors.splice(i,1);
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+// ── 爱你爱你文字爆炸 ─────────────────────────────────────
+function loveWordBurst(){
+  const words=['爱你','爱你','💕','💖','爱你','爱你','❤️','爱你'];
+  const cx=window.innerWidth/2, cy=window.innerHeight/2;
+  words.forEach((w,i)=>{
+    setTimeout(()=>{
+      const el=document.createElement('div');
+      el.className='love-word';
+      el.textContent=w;
+      el.style.left=(cx+(Math.random()-.5)*window.innerWidth*0.7)+'px';
+      el.style.top =(cy+(Math.random()-.5)*window.innerHeight*0.5)+'px';
+      el.style.animationDuration=(0.8+Math.random()*0.5)+'s';
+      document.body.appendChild(el);
+      setTimeout(()=>el.remove(),1400);
+    },i*80);
+  });
+}
+
+// ── 工具 ────────────────────────────────────────────────
+function spawnPopE(x,y,emoji,size){
+  const el=document.createElement('div'); el.className='pop-emoji';
+  el.textContent=emoji; el.style.left=x+'px'; el.style.top=y+'px';
+  el.style.fontSize=size+'rem';
+  el.style.animationDuration=(0.6+Math.random()*0.4)+'s';
+  document.body.appendChild(el); setTimeout(()=>el.remove(),1200);
+}
+function spawnRipple(x,y,color){
+  const el=document.createElement('div'); el.className='ripple-fx';
+  el.style.left=x+'px'; el.style.top=y+'px';
+  el.style.width='100px'; el.style.height='100px';
+  el.style.background=color;
+  document.body.appendChild(el); setTimeout(()=>el.remove(),900);
+}
+function burstHearts(cx,cy,count){
+  const e=['💖','💗','💝','💓','🌸','✨','💕','❤️'];
+  for(let i=0;i<count;i++){
+    setTimeout(()=>{
+      const el=document.createElement('div');
+      el.style.cssText='position:fixed;pointer-events:none;z-index:501;font-size:'+(1+Math.random()*2)+'rem;';
+      el.textContent=e[Math.floor(Math.random()*e.length)];
+      el.style.left=cx+'px'; el.style.top=cy+'px';
+      document.body.appendChild(el);
+      const angle=(i/count)*360+Math.random()*12;
+      const dist=80+Math.random()*180;
+      const tx=Math.cos(angle*Math.PI/180)*dist;
+      const ty=Math.sin(angle*Math.PI/180)*dist;
+      const dur=700+Math.random()*500;
+      el.animate([
+        {transform:'translate(-50%,-50%) scale(0.1)',opacity:1},
+        {transform:`translate(calc(-50% + ${tx}px),calc(-50% + ${ty}px)) scale(1.4)`,opacity:1,offset:0.45},
+        {transform:`translate(calc(-50% + ${tx*1.1}px),calc(-50% + ${ty*1.1+40}px)) scale(0.7)`,opacity:0}
+      ],{duration:dur,easing:'cubic-bezier(0.25,0.46,0.45,0.94)',fill:'forwards'});
+      setTimeout(()=>el.remove(),dur+100);
+    },i*28);
+  }
+}
+function confettiShower(colors){
+  for(let i=0;i<80;i++){
+    setTimeout(()=>{
+      const c=document.createElement('div'); c.className='confetti';
+      c.style.left=Math.random()*100+'vw'; c.style.top='-20px';
+      c.style.background=colors[Math.floor(Math.random()*colors.length)];
+      c.style.width=(5+Math.random()*9)+'px'; c.style.height=(5+Math.random()*9)+'px';
+      c.style.borderRadius=Math.random()>.5?'50%':'3px';
+      const dur=1400+Math.random()*2000;
+      c.style.animationDuration=dur+'ms';
+      document.body.appendChild(c); setTimeout(()=>c.remove(),dur+100);
+    },i*20);
+  }
+}
+function spawnParticleAt(left,emoji,size){
+  const el=document.createElement('div'); el.className='particle';
+  el.textContent=emoji; el.style.left=left;
+  el.style.animationDuration=(2+Math.random()*2)+'s';
+  el.style.animationDelay='0s'; el.style.fontSize=size+'rem';
+  pCon.appendChild(el); setTimeout(()=>el.remove(),4500);
+}
+
+// ── 启动 ────────────────────────────────────────────────
+goTo('q1');
+</script>
+</body>
+</html>
